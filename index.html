@@ -131,12 +131,33 @@ footer{font-size:12px;color:var(--mute);padding-bottom:calc(24px + var(--safe-b)
 .ns-dial svg{width:100%;height:auto;display:block}
 .stat .rs{display:none}
 .ns-dial p{margin:2px 0 0;text-align:center;font-size:12px;color:var(--mute)}
+
+/* desktop and tablet (phones keep their own layout) */
+.nowStrip,.nightbar{display:none}
+@media(min-width:601px){
+  .nowSide{display:none}.nowTop>.hl{grid-column:auto}.nowTop{margin-bottom:10px}
+  .nowStrip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}
+  .nowStrip div{border:1px solid var(--line);border-radius:10px;padding:5px 8px;display:grid;grid-template-columns:26px minmax(0,1fr);align-items:center;column-gap:6px;font-size:11.5px;color:var(--mute);line-height:1.2}
+  .nowStrip span{grid-column:1/-1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nowStrip em{font-style:normal;color:var(--amber);margin-right:4px}
+  .nowStrip svg{width:26px;height:26px}.nowStrip b{font:700 15px Orbitron,sans-serif;color:var(--ink);white-space:nowrap;text-align:right}
+  .gauge,.gscale{display:none}.nightbar{display:block}
+}
+.nb{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;margin:12px 0 2px}
+.nb-end{font-size:11.5px;color:var(--mute);line-height:1.25;white-space:nowrap}.nb-end.hi{text-align:right}
+.nb-end b{display:block;font:800 20px Orbitron,sans-serif}.nb-end.lo b{color:var(--holo)}.nb-end.hi b{color:var(--amber)}
+.nb-track{position:relative;height:64px}
+.nb-bar{position:absolute;left:0;right:0;top:26px;height:12px;border-radius:6px;box-shadow:0 0 12px #4fd8ff33}
+.nb-m{position:absolute;top:18px;width:2px;height:28px;background:#fff;box-shadow:0 0 6px #fff;transform:translateX(-1px)}
+.nb-l{position:absolute;font-size:11.5px;color:var(--ink);white-space:nowrap;transform:translateX(-50%)}
+.nb-l.up{top:0}.nb-l.dn{top:48px}.nb-l.l{transform:none}.nb-l.r{transform:translateX(-100%)}
+.nb-l i{font-style:normal;color:var(--amber)}
 /* compact layout for laptop screens: keep the 10-day strip in the first screen */
 @media (min-width:900px) and (max-height:1000px){
   .band{padding-top:14px;padding-bottom:18px}
   .top{margin-bottom:10px}.top h1{font-size:22px}
   .panel{padding:14px 16px}
-  .nowTop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;margin-bottom:10px}.nowSide{display:none}.nowTop>.hl{grid-column:auto}.stat .rs{display:block}
+  .nowTop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;margin-bottom:10px}
   .big{font-size:64px;margin:2px 0 0}.cond{font-size:15px;margin:0}
   .hl{margin:0;gap:6px}.hl div{padding:7px 9px}.hl b{font-size:21px;margin:2px 0 0}
   .tiles{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.tile{min-height:0;padding:6px 8px;font-size:11px}.tile b{font-size:14px}
@@ -207,6 +228,7 @@ footer{font-size:12px;color:var(--mute);padding-bottom:calc(24px + var(--safe-b)
         <div class="lo">Tonight's low<b id="nextLow">--°</b><span id="nextLowSrc">forecast</span></div>
       </div></div>
       <div class="tiles" id="tiles"></div>
+      <div class="nowStrip" id="nowStrip"></div>
       <div class="explain" id="explain" aria-live="polite"></div>
       <div class="src" id="nowSrc"></div>
     </div>
@@ -223,6 +245,7 @@ footer{font-size:12px;color:var(--mute);padding-bottom:calc(24px + var(--safe-b)
       </div>
       <div class="gauge" aria-hidden="true"><i id="gaugeNeedle" style="left:70%"></i></div>
       <div class="gscale"><span style="left:0">20°</span><span style="left:32%">28°</span><span style="left:48%">32°</span><span style="left:64%">36°</span><span style="left:100%">45°</span></div>
+      <div class="nightbar" id="nightbar"></div>
       <p class="why" id="tnWhy"></p>
     </div>
   </div>
@@ -479,6 +502,8 @@ function renderNowSide(){if(!FC)return;const el=$('nowSide'),H=FC.hourly,now=new
   const row=(lab,t,k)=>`<div><span>${lab}</span>${icon(k)}<b>${r0(tempAt(t))}°</b></div>`;
   const wk=t=>{const i=codeAt(t),hr=t.getHours();return wxKind(H.weather_code[i],{night:t<sunTimes(t,S.lat,S.lon).rise||t>sunTimes(t,S.lat,S.lon).set,rain:H.rain[i],snow:H.snowfall[i]}).k};
   const tag=day===now?'':' tmrw';
+  const cell=(lab,t,k)=>`<div><span>${lab}</span>${icon(k)}<b>${r0(tempAt(t))}°</b></div>`;
+  $('nowStrip').innerHTML=cell(`<em>Sunrise${tag}</em>${esc(tFmt(st.rise))}`,st.rise,'sunrise')+slots.map(t=>cell(esc(hFmt(t)),t,wk(t))).join('')+cell(`<em>Sunset${tag}</em>${esc(tFmt(st.set))}`,st.set,'sunset');
   el.className='nowSide ns-hours';
   el.innerHTML=row(`<em>Sunrise${tag}</em>${esc(tFmt(st.rise))}`,st.rise,'sunrise')+slots.map(t=>row(esc(hFmt(t)),t,wk(t))).join('')+row(`<em>Sunset${tag}</em>${esc(tFmt(st.set))}`,st.set,'sunset')}
 function renderHiLo(){if(!FC)return;const H=FC.hourly,D=FC.daily,now=new Date(),today=at(now,0);
@@ -496,6 +521,21 @@ function renderHiLo(){if(!FC)return;const H=FC.hourly,D=FC.daily,now=new Date(),
   if(tn){$('nextLow').textContent=r0(tn.air)+'°';$('nextLowSrc').textContent='around '+hFmt(tn.at)}}
 
 function tonightOf(N){const now=new Date();return now.getHours()<6?N[0]:(N.find(n=>ymd(n.start)===ymd(now))||N[0])}
+
+const tColor=t=>t<=28?'#b3241a':t<=32?'#ff4d3d':t<=36?'#4fd8ff':'#59d98e';
+function renderNightBar(n){const D=FC.daily,now=new Date();
+  const set=sunTimes(n.start,S.lat,S.lon).set,rise=sunTimes(n.morning,S.lat,S.lon).rise;
+  const afterSet=now>set,hiDay=afterSet?n.morning:n.start,di=D.time.indexOf(ymd(hiDay)),hi=D.temperature_2m_max[di];
+  const tSet=tempAt(set),tRise=tempAt(rise),lo=Math.min(n.air,n.plant,tRise??99),top=Math.max(hi,tSet??-99);
+  const span=(top-lo)||1,x=t=>Math.max(0,Math.min(100,(t-lo)/span*100));
+  const stops=[];let prev=tColor(lo);stops.push(prev+' 0%');[28,32,36].forEach(e=>{if(e>lo&&e<top){const p=x(e).toFixed(1);stops.push(prev+' '+p+'%');prev=tColor(e+0.01);stops.push(prev+' '+p+'%')}});stops.push(prev+' 100%');
+  const lab=(t,cls,txt)=>{const p=x(t),side=p<14?' l':p>86?' r':'';return`<div class="nb-m" style="left:${p}%"></div><div class="nb-l ${cls}${side}" style="left:${p}%">${txt}</div>`};
+  const beds=Math.round(n.plant)<Math.round(n.air)?` · beds ${r0(n.plant)}°`:'';
+  $('nightbar').innerHTML=`<div class="nb"><div class="nb-end lo">Tonight's low<b>${r0(n.air)}°</b>${esc(hFmt(n.at))}${beds}</div>
+    <div class="nb-track"><div class="nb-bar" style="background:linear-gradient(90deg,${stops.join(',')})"></div>
+    ${tSet!=null&&!afterSet?lab(tSet,'up',`<i>Sunset</i> ${esc(tFmt(set))} · ${r0(tSet)}°`):''}
+    ${tRise!=null?lab(tRise,'dn',`<i>Sunrise</i> ${esc(tFmt(rise))} · ${r0(tRise)}°`):''}</div>
+    <div class="nb-end hi">${afterSet?"Tomorrow's high":"Today's high"}<b>${r0(hi)}°</b>${afterSet?esc(wkFmt(hiDay)):'forecast'}</div></div>`}
 function renderTonight(){if(!FC)return;const now=new Date(),n=tonightOf(nights(FC.hourly));if(!n)return;
   const[lab,cls]=LV[n.level],v=$('tnVerdict');v.textContent=lab;v.className='verdict '+cls;
   $('tnLab').textContent=(n.start<=now?'Rest of tonight':'Tonight')+' · '+wkFmt(n.start)+' night';
@@ -506,6 +546,7 @@ function renderTonight(){if(!FC)return;const now=new Date(),n=tonightOf(nights(F
   const ch=[];if(n.snow>=0.05)ch.push(['Snow '+r1(n.snow)+' in','']);if(n.rain>=0.05)ch.push(['Rain '+r1(n.rain)+' in','']);
   if(n.below)ch.push([n.below+' h at or below 32°','r']);if(n.gust>=30)ch.push(['Gusts '+r0(n.gust)+' mph','a']);
   $('tnChips').innerHTML=ch.map(([t,c])=>`<span class="chip ${c}">${esc(t)}</span>`).join('');
+  renderNightBar(n);
   $('gaugeNeedle').style.left=`calc(${Math.max(0,Math.min(100,(n.plant-20)/25*100))}% - 2px)`;
   const sky=n.cloud<30?'clear':n.cloud<70?'partly cloudy':'cloudy',wind=n.wind<=3?'calm':n.wind<=8?'light wind':'breezy';
   let why=`Skies ${sky} (${r0(n.cloud)}% cloud) and ${wind} (${r0(n.wind)} mph) near dawn`;
