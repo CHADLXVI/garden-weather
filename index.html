@@ -119,6 +119,31 @@ dialog input{width:100%;min-height:44px;font-size:16px;padding:8px 10px;border-r
 .row{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
 .sensor{border:1px dashed #4fd8ff55;border-radius:14px;padding:16px;color:var(--mute)}
 footer{font-size:12px;color:var(--mute);padding-bottom:calc(24px + var(--safe-b))!important}footer a{color:inherit}
+
+/* compact layout for laptop screens: keep the 10-day strip in the first screen */
+@media (min-width:900px) and (max-height:1000px){
+  .band{padding-top:14px;padding-bottom:18px}
+  .top{margin-bottom:10px}.top h1{font-size:22px}
+  .panel{padding:14px 16px}
+  .nowTop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;margin-bottom:10px}
+  .big{font-size:64px;margin:2px 0 0}.cond{font-size:15px;margin:0}
+  .hl{margin:0;gap:6px}.hl div{padding:7px 9px}.hl b{font-size:21px;margin:2px 0 0}
+  .tiles{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.tile{min-height:0;padding:6px 8px;font-size:11px}.tile b{font-size:14px}
+  .src{margin-top:6px}
+  .tonight{grid-template-columns:150px minmax(0,1fr);gap:14px}.holo{max-width:150px}
+  .verdict{font-size:clamp(24px,2.6vw,32px);margin:4px 0 6px}.wxline{font-size:15px}
+  #tnLine{font-size:14px!important}
+  .gauge{margin:10px 0 4px}.why{font-size:13.5px;margin-top:6px}
+  .alerts{margin-top:10px}
+  #forecast{padding-top:0!important}
+  .sub{margin-bottom:10px}
+  .day{padding:7px 6px}.day svg{width:44px;height:44px;margin:2px auto}.day .t{font-size:17px}.day .t span{font-size:13px}
+  .day .w{min-height:0;font-size:12px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.day .note{font-size:11px;line-height:1.35}.day .sl{white-space:nowrap}
+  .day .tag{font-size:11px;white-space:nowrap;margin-top:3px}.day .dn{font-size:13px}
+  .tonight{grid-template-columns:128px minmax(0,1fr)}.holo{max-width:128px}
+  .alert{padding:6px 12px;font-size:14px}
+  h2{font-size:20px}.sub{font-size:13px;margin-bottom:8px}
+}
 /* weather hologram animation */
 @media(prefers-reduced-motion:no-preference){
   .fall{animation:fall 1.4s linear infinite}.fall.d1{animation-delay:-.45s}.fall.d2{animation-delay:-.9s}
@@ -146,13 +171,14 @@ footer{font-size:12px;color:var(--mute);padding-bottom:calc(24px + var(--safe-b)
   <div class="heroGrid">
     <div class="panel" id="now">
       <div class="lab">Sensor array · right now</div>
+      <div class="nowTop"><div class="nowMain">
       <div class="big" id="nowTemp">--°</div>
-      <div class="cond" id="nowCond">&nbsp;</div>
+      <div class="cond" id="nowCond">&nbsp;</div></div>
       <div class="hl" id="hilo">
         <div class="lo">Last night's low<b id="lastLow">--°</b><span id="lastLowSrc"></span></div>
         <div class="hi"><span id="highLab">Today's high</span><b id="dayHigh">--°</b><span id="highSrc">forecast</span></div>
         <div class="lo">Tonight's low<b id="nextLow">--°</b><span id="nextLowSrc">forecast</span></div>
-      </div>
+      </div></div>
       <div class="tiles" id="tiles"></div>
       <div class="explain" id="explain" aria-live="polite"></div>
       <div class="src" id="nowSrc"></div>
@@ -176,7 +202,7 @@ footer{font-size:12px;color:var(--mute);padding-bottom:calc(24px + var(--safe-b)
   <div class="alerts" id="alerts"></div>
 </div></section>
 
-<section class="band" style="padding-top:0" id="forecast"><div class="wrap">
+<section class="band" id="forecast" style="padding-top:0"><div class="wrap">
   <h2>Long-range forecast</h2>
   <p class="sub">Ten days ahead. Red border: freeze likely that night. Blue border: frost possible.</p>
   <div class="scroll"><div class="days" id="days"></div></div>
@@ -273,9 +299,9 @@ stars();addEventListener('resize',()=>{clearTimeout(stars.t);stars.t=setTimeout(
 function wxKind(code,o={}){const{night=false,rain=0,snow=0,gust=0}=o;let k,l;
   if(code===96||code===99){k='hail';l='Thunderstorm with hail'}
   else if(code===95){k='thunder';l='Thunderstorm'}
-  else if([56,57,66,67].includes(code)){k='ice';l='Freezing rain / ice'}
-  else if(snow>0.05&&rain>0.04){k='sleet';l='Sleet / rain-snow mix'}
-  else if(code===77){k='sleet';l='Sleet / snow grains'}
+  else if([56,57,66,67].includes(code)){k='ice';l='Freezing rain'}
+  else if(snow>0.05&&rain>0.04){k='sleet';l='Sleet or mix'}
+  else if(code===77){k='sleet';l='Sleet'}
   else if([75,86].includes(code)){k='heavysnow';l='Heavy snow'}
   else if([71,73,85].includes(code)||snow>0.05){k='snow';l=code===71?'Light snow':'Snow'}
   else if([65,82].includes(code)){k='heavyrain';l='Heavy rain'}
@@ -355,7 +381,7 @@ function nightRisk(H,i0,i1){
   let below=0,best={k:'clear',l:'Clear'},rain=0,snow=0,gust=0;
   for(let i=i0;i<=i1;i++){if(H.temperature_2m[i]<=32)below++;rain+=H.rain[i]||0;snow+=H.snowfall[i]||0;gust=Math.max(gust,H.wind_gusts_10m[i]||0)}
   for(let i=i0;i<=i1;i++){const w=wxKind(H.weather_code[i],{night:true,rain:H.rain[i],snow:H.snowfall[i],gust:H.wind_gusts_10m[i]});if(SEV[w.k]>SEV[best.k])best=w}
-  if(rain>0.04&&snow>0.05&&SEV.sleet>SEV[best.k])best={k:'sleet',l:'Sleet / rain-snow mix'};
+  if(rain>0.04&&snow>0.05&&SEV.sleet>SEV[best.k])best={k:'sleet',l:'Sleet or mix'};
   const level=plant<=28?'hard':plant<=32?'freeze':plant<=36?'frost':'ok';
   return{air,plant,drop,cloud:cl,wind,dew,at:pLocal(H.time[mi]),below,level,wx:best,rain,snow,gust}}
 const LV={hard:['Hard freeze','v-hard'],freeze:['Freeze likely','v-freeze'],frost:['Frost possible','v-frost'],ok:['No frost expected','v-ok']};
@@ -456,7 +482,7 @@ function renderDays(){if(!FC)return;const D=FC.daily,H=FC.hourly,N=nights(H),tod
     html+=`<div class="day ${nt?'f-'+nt.level:''}"><div class="dn">${ds===today?'Today':esc(wkFmt(d))}</div><span class="note">${esc(dFmt(d))}</span>${icon(w.k,false)}
       <div class="t">${r0(D.temperature_2m_max[i])}° <span>${r0(D.temperature_2m_min[i])}°</span></div><div class="w">${esc(w.l)}</div>
       <div class="note">Rain ${r0(D.precipitation_probability_max[i])}% · ${r1(D.precipitation_sum[i])} in</div>
-      ${fl!=null?`<div class="note">Snow level ${fl<0?'sea level':Math.round(fl/100)*100+' ft'}</div>`:''}${tag}${snow}</div>`});
+      ${fl!=null?`<div class="note sl">Snow level ${fl<0?'sea level':(Math.round(fl/100)*100).toLocaleString()+' ft'}</div>`:''}${tag}${snow}</div>`});
   $('days').innerHTML=html}
 
 function chart(fig,{draw,tip}){const svg=fig.querySelector('svg'),tp=fig.querySelector('.tip');let st=null;
