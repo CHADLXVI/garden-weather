@@ -120,12 +120,23 @@ dialog input{width:100%;min-height:44px;font-size:16px;padding:8px 10px;border-r
 .sensor{border:1px dashed #4fd8ff55;border-radius:14px;padding:16px;color:var(--mute)}
 footer{font-size:12px;color:var(--mute);padding-bottom:calc(24px + var(--safe-b))!important}footer a{color:inherit}
 
+
+.nowTop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
+.nowSide{justify-self:end;width:100%;max-width:230px}.nowTop>.hl{grid-column:1/-1}
+.ns-icon svg{width:120px;height:120px;display:block;margin-left:auto;filter:drop-shadow(0 0 10px #4fd8ff66)}
+.ns-hours{display:grid;gap:4px}
+.ns-hours em{display:block;font-style:normal;font-size:10.5px;color:var(--amber);letter-spacing:.04em;line-height:1.1}
+.ns-hours div{display:grid;grid-template-columns:62px 30px minmax(0,1fr);align-items:center;font-size:13px;color:var(--mute);border-bottom:1px solid var(--line);padding-bottom:3px}
+.ns-hours svg{width:28px;height:28px}.ns-hours b{font:700 16px Orbitron,sans-serif;color:var(--ink);text-align:right}
+.ns-dial svg{width:100%;height:auto;display:block}
+.stat .rs{display:none}
+.ns-dial p{margin:2px 0 0;text-align:center;font-size:12px;color:var(--mute)}
 /* compact layout for laptop screens: keep the 10-day strip in the first screen */
 @media (min-width:900px) and (max-height:1000px){
   .band{padding-top:14px;padding-bottom:18px}
   .top{margin-bottom:10px}.top h1{font-size:22px}
   .panel{padding:14px 16px}
-  .nowTop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;margin-bottom:10px}
+  .nowTop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;margin-bottom:10px}.nowSide{display:none}.nowTop>.hl{grid-column:auto}.stat .rs{display:block}
   .big{font-size:64px;margin:2px 0 0}.cond{font-size:15px;margin:0}
   .hl{margin:0;gap:6px}.hl div{padding:7px 9px}.hl b{font-size:21px;margin:2px 0 0}
   .tiles{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.tile{min-height:0;padding:6px 8px;font-size:11px}.tile b{font-size:14px}
@@ -189,6 +200,7 @@ footer{font-size:12px;color:var(--mute);padding-bottom:calc(24px + var(--safe-b)
       <div class="nowTop"><div class="nowMain">
       <div class="big" id="nowTemp">--°</div>
       <div class="cond" id="nowCond">&nbsp;</div></div>
+      <div class="nowSide" id="nowSide" aria-hidden="true"></div>
       <div class="hl" id="hilo">
         <div class="lo">Last night's low<b id="lastLow">--°</b><span id="lastLowSrc"></span></div>
         <div class="hi"><span id="highLab">Today's high</span><b id="dayHigh">--°</b><span id="highSrc">forecast</span></div>
@@ -356,6 +368,7 @@ function icon(k,night){
     case'hail':b=cloud(0,-6)+`<path class="flash" d="M34 40l-6 10h6l-4 9" fill="none" stroke="${A}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`+[[20,50],[46,49],[24,58],[42,58]].map(([x,y],i)=>`<circle class="fall d${i%3}" cx="${x}" cy="${y}" r="2.6" fill="${W}" fill-opacity=".25" stroke="${W}" stroke-width="1.8"/>`).join('');break;
     case'thunder':b=cloud(0,-6)+`<path class="flash" d="M34 38l-8 13h8l-5 11" fill="${A}" fill-opacity=".2" stroke="${A}" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>`+drops(2,H,6).replace(/x1="20"/,'x1="18"');break;
     case'wind':b=[`M8 24h30a6 6 0 1 0-6-6`,`M8 34h42a7 7 0 1 1-7 7`,`M8 44h22`].map((d,i)=>`<path class="slide" d="${d}" fill="none" stroke="${C}" stroke-width="2.8" stroke-linecap="round" style="animation-delay:-${i*.6}s"/>`).join('');break;
+    case'sunrise':case'sunset':{const up=k==='sunrise';b=`<path d="M14 42a18 18 0 0 1 36 0" fill="${A}" fill-opacity=".18" stroke="${A}" stroke-width="2.6"/>`+[-60,-30,0,30,60].map(d=>{const r=(d-90)*Math.PI/180;return`<line x1="${32+Math.cos(r)*23}" y1="${42+Math.sin(r)*23}" x2="${32+Math.cos(r)*28}" y2="${42+Math.sin(r)*28}" stroke="${A}" stroke-width="2.6" stroke-linecap="round"/>`}).join('')+`<line x1="6" y1="42" x2="58" y2="42" stroke="${C}" stroke-width="2.6" stroke-linecap="round"/><path d="${up?'M26 54l6-6 6 6':'M26 48l6 6 6-6'}" fill="none" stroke="${C}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;break}
     case'frost':b=crystal(32,32,22,H);break;
     case'hardfreeze':b=`<circle cx="32" cy="32" r="28" fill="none" stroke="${R}" stroke-width="2" stroke-dasharray="4 5" class="spin"/>`+crystal(32,32,19,W);break;
     default:b=cloud(0,0)}
@@ -456,6 +469,18 @@ function renderNow(){let temp,cond='',src,vals;
   $('nowTemp').textContent=r0(temp)+'°';$('nowCond').textContent=cond||' ';$('nowSrc').textContent=src;renderTiles(vals);
   if(WU1&&WU1.length>2){const v=WU1.map(o=>o.imperial?.tempAvg).filter(x=>x!=null);$('nowSrc').textContent+=` · Today so far ${r0(Math.min(...v))}° to ${r0(Math.max(...v))}°`}}
 
+
+function tempAt(t){const H=FC.hourly;let b=-1,bd=1e15;H._T.forEach((x,i)=>{const d=Math.abs(x-t);if(d<bd&&H.temperature_2m[i]!=null){bd=d;b=i}});return b<0?null:H.temperature_2m[b]}
+function codeAt(t){const H=FC.hourly;let b=0,bd=1e15;H._T.forEach((x,i)=>{const d=Math.abs(x-t);if(d<bd){bd=d;b=i}});return b}
+// sunrise, two upcoming 2-hour slots, sunset: today's pair until sunset, then tomorrow's
+function renderNowSide(){if(!FC)return;const el=$('nowSide'),H=FC.hourly,now=new Date();
+  let day=now,st=sunTimes(now,S.lat,S.lon);if(st.set<now){day=addDays(now,1);st=sunTimes(day,S.lat,S.lon)}
+  const slots=[];for(let h=1;slots.length<2&&h<24;h++){const t=new Date(now);t.setMinutes(0,0,0);t.setHours(t.getHours()+h);if(t.getHours()%2===0)slots.push(t)}
+  const row=(lab,t,k)=>`<div><span>${lab}</span>${icon(k)}<b>${r0(tempAt(t))}°</b></div>`;
+  const wk=t=>{const i=codeAt(t),hr=t.getHours();return wxKind(H.weather_code[i],{night:t<sunTimes(t,S.lat,S.lon).rise||t>sunTimes(t,S.lat,S.lon).set,rain:H.rain[i],snow:H.snowfall[i]}).k};
+  const tag=day===now?'':' tmrw';
+  el.className='nowSide ns-hours';
+  el.innerHTML=row(`<em>Sunrise${tag}</em>${esc(tFmt(st.rise))}`,st.rise,'sunrise')+slots.map(t=>row(esc(hFmt(t)),t,wk(t))).join('')+row(`<em>Sunset${tag}</em>${esc(tFmt(st.set))}`,st.set,'sunset')}
 function renderHiLo(){if(!FC)return;const H=FC.hourly,D=FC.daily,now=new Date(),today=at(now,0);
   // last night: if before 6am, the night ending yesterday morning; else the night ending this morning (so far)
   const endDay=now.getHours()<6?addDays(today,-1):today,s=at(addDays(endDay,-1),16),e=at(endDay,10),until=e<now?e:now;
@@ -528,7 +553,7 @@ function render48(){if(!FC)return;const H=FC.hourly,now=new Date();
 function renderSky(){const now=new Date(),st=sunTimes(now,S.lat,S.lon),sy=sunTimes(addDays(now,-1),S.lat,S.lon),dawn=sunTimes(now,S.lat,S.lon,-6);
   const len=(st.set-st.rise)/6e4,dl=len-(sy.set-sy.rise)/6e4;
   $('sunSub').textContent=`Day length ${Math.floor(len/60)} h ${Math.round(len%60)} min, ${dl>=0?'gaining':'losing'} ${Math.abs(dl).toFixed(1)} min a day.`;
-  $('sunStat').innerHTML=[['Sunrise',tFmt(st.rise)],['Sunset',tFmt(st.set)],['First light',tFmt(dawn.rise)],['Last light',tFmt(dawn.set)],['Solar noon',tFmt(st.noon)],['Sun height at noon',r0(90-S.lat+DEC(eclL(solM(toDays(st.noon))),0)/rad)+'°']].map(([k,v])=>`<div>${esc(k)}<b>${esc(v)}</b></div>`).join('');
+  $('sunStat').innerHTML=[['Sunrise',tFmt(st.rise),'rs'],['Sunset',tFmt(st.set),'rs'],['First light',tFmt(dawn.rise)],['Last light',tFmt(dawn.set)],['Solar noon',tFmt(st.noon)],['Sun height at noon',r0(90-S.lat+DEC(eclL(solM(toDays(st.noon))),0)/rad)+'°']].map(([k,v,c])=>`<div class="${c||''}">${esc(k)}<b>${esc(v)}</b></div>`).join('');
   const il=moonIllum(now),mt=moonTimes(now,S.lat,S.lon),nf=nextPhase(0.5),nn=nextPhase(0);
   $('moonSub').textContent=`${phaseName(il.phase)}, ${r0(il.fraction*100)}% lit.`;
   $('moonStat').innerHTML=[['Moonrise',mt.rise?tFmt(mt.rise):'none today'],['Moonset',mt.set?tFmt(mt.set):'none today'],['Next full',nf?dFmt(nf):'--'],['Next new',nn?dFmt(nn):'--']].map(([k,v])=>`<div>${esc(k)}<b>${esc(v)}</b></div>`).join('');
@@ -589,14 +614,14 @@ function stamp(){const live=!!WU;$('updated').innerHTML=`<span class="dot ${live
 
 async function run(name,fn,after,statusEl){try{await fn();after.forEach(f=>{try{f()}catch(e){console.error(name,e)}});if(statusEl){$(statusEl).textContent='';$(statusEl).className='status'}}
   catch(e){console.error(name,e);if(statusEl){const el=$(statusEl);el.textContent=`Could not load ${name}: ${e.message}. Retrying on the next refresh.`;el.className='status err'}}}
-const refreshFast=async()=>{await run('station',loadWU,[renderNow,renderHiLo]);stamp()};
-const refreshForecast=async()=>{await run('forecast',loadForecast,[renderNow,renderHiLo,renderTonight,renderDays,render48],'fcStatus');stamp()};
+const refreshFast=async()=>{await run('station',loadWU,[renderNow,renderNowSide,renderHiLo]);stamp()};
+const refreshForecast=async()=>{await run('forecast',loadForecast,[renderNow,renderNowSide,renderHiLo,renderTonight,renderDays,render48],'fcStatus');stamp()};
 const refreshArchive=()=>run('history',loadArchive,[renderFreeze,renderHistory],'arStatus');
 const refreshAlerts=()=>run('alerts',loadAlerts,[renderAlerts]);
 
 function boot(){$('ftStation').textContent=S.station;renderSky();
   refreshForecast().then(refreshArchive);refreshFast();refreshAlerts();
-  setInterval(refreshFast,5*60e3);setInterval(refreshForecast,30*60e3);setInterval(refreshAlerts,15*60e3);setInterval(renderSky,10*60e3);setInterval(refreshArchive,24*36e5);
+  setInterval(refreshFast,5*60e3);setInterval(refreshForecast,30*60e3);setInterval(refreshAlerts,15*60e3);setInterval(()=>{renderSky();renderNowSide()},10*60e3);setInterval(refreshArchive,24*36e5);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){refreshFast();refreshForecast();refreshAlerts();renderSky()}})}
 
 const dlg=$('settings');
