@@ -133,10 +133,9 @@ footer{font-size:12px;color:var(--mute);padding-bottom:calc(24px + var(--safe-b)
 .ns-dial p{margin:2px 0 0;text-align:center;font-size:12px;color:var(--mute)}
 
 /* desktop and tablet (phones keep their own layout) */
-.nightbar{display:none}
+.gauge,.gscale{display:none}
 @media(min-width:601px){
   .nowSide{display:none}.nowTop>.hl{grid-column:auto}.nowTop{margin-bottom:10px}
-  .gauge,.gscale{display:none}.nightbar{display:block}
   .tile{font-size:13px;padding:10px 12px}.tile b{font-size:21px}
 }
 .nb{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;margin:12px 0 2px}
@@ -148,6 +147,11 @@ footer{font-size:12px;color:var(--mute);padding-bottom:calc(24px + var(--safe-b)
 .nb-l{position:absolute;font-size:11.5px;color:var(--ink);white-space:nowrap;transform:translateX(-50%)}
 .nb-l.up{top:0}.nb-l.dn{top:48px}.nb-l.l{transform:none}.nb-l.r{transform:translateX(-100%)}
 .nb-l i{font-style:normal;color:var(--amber)}
+
+@media(max-width:600px){
+  .nb{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"lo hi" "tr tr";row-gap:2px;margin-top:14px}
+  .nb-end.lo{grid-area:lo}.nb-end.hi{grid-area:hi}.nb-track{grid-area:tr}
+}
 /* compact layout for laptop screens: keep the 10-day strip in the first screen */
 @media (min-width:900px) and (max-height:1000px){
   .band{padding-top:14px;padding-bottom:18px}
