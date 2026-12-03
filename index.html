@@ -515,7 +515,7 @@ function renderHiLo(){if(!FC)return;const H=FC.hourly,D=FC.daily,now=new Date(),
 
 function tonightOf(N){const now=new Date();return now.getHours()<6?N[0]:(N.find(n=>ymd(n.start)===ymd(now))||N[0])}
 
-const RAMP=[[20,[110,18,12]],[28,[179,36,26]],[32,[255,77,61]],[35,[79,216,255]],[40,[64,200,210]],[47,[89,217,142]],[56,[190,222,80]],[66,[255,200,61]],[80,[255,138,61]],[95,[255,77,61]]];
+const RAMP=[[10,[96,72,210]],[20,[52,104,235]],[28,[64,146,255]],[32,[79,200,255]],[38,[72,214,204]],[45,[89,217,142]],[55,[164,222,82]],[65,[255,220,70]],[75,[255,170,50]],[85,[255,112,48]],[95,[230,50,40]]];
 function rampColor(t){if(t<=RAMP[0][0])return`rgb(${RAMP[0][1]})`;for(let i=1;i<RAMP.length;i++){const[a,ca]=RAMP[i-1],[b,cb]=RAMP[i];if(t<=b){const f=(t-a)/(b-a);return`rgb(${ca.map((c,j)=>Math.round(c+(cb[j]-c)*f)).join(',')})`}}return`rgb(${RAMP[RAMP.length-1][1]})`}
 function renderNightBar(n){const D=FC.daily,now=new Date();
   const set=sunTimes(n.start,S.lat,S.lon).set,rise=sunTimes(n.morning,S.lat,S.lon).rise;
@@ -525,11 +525,11 @@ function renderNightBar(n){const D=FC.daily,now=new Date();
   const stops=[];for(let k=0;k<=16;k++){const t=lo+span*k/16;stops.push(rampColor(t)+' '+(k/16*100).toFixed(1)+'%')}
   const lab=(t,cls,txt)=>{const p=x(t),side=p<14?' l':p>86?' r':'';return`<div class="nb-m" style="left:${p}%"></div><div class="nb-l ${cls}${side}" style="left:${p}%">${txt}</div>`};
   const beds=Math.round(n.plant)<Math.round(n.air)?` · beds ${r0(n.plant)}°`:'';
-  $('nightbar').innerHTML=`<div class="nb"><div class="nb-end lo">Tonight's low<b>${r0(n.air)}°</b>${esc(hFmt(n.at))}${beds}</div>
+  $('nightbar').innerHTML=`<div class="nb"><div class="nb-end lo">Tonight's low<b style="color:${rampColor(n.air)}">${r0(n.air)}°</b>${esc(hFmt(n.at))}${beds}</div>
     <div class="nb-track"><div class="nb-bar" style="background:linear-gradient(90deg,${stops.join(',')})"></div>
     ${tSet!=null&&!afterSet?lab(tSet,'up',`<i>Sunset</i> ${esc(tFmt(set))} · ${r0(tSet)}°`):''}
     ${tRise!=null?lab(tRise,'dn',`<i>Sunrise</i> ${esc(tFmt(rise))} · ${r0(tRise)}°`):''}</div>
-    <div class="nb-end hi">${afterSet?"Tomorrow's high":"Today's high"}<b>${r0(hi)}°</b>${afterSet?esc(wkFmt(hiDay)):'forecast'}</div></div>`}
+    <div class="nb-end hi">${afterSet?"Tomorrow's high":"Today's high"}<b style="color:${rampColor(hi)}">${r0(hi)}°</b>${afterSet?esc(wkFmt(hiDay)):'forecast'}</div></div>`}
 function renderTonight(){if(!FC)return;const now=new Date(),n=tonightOf(nights(FC.hourly));if(!n)return;
   const[lab,cls]=LV[n.level],v=$('tnVerdict');v.textContent=lab;v.className='verdict '+cls;
   $('tnLab').textContent=(n.start<=now?'Rest of tonight':'Tonight')+' · '+wkFmt(n.start)+' night';
