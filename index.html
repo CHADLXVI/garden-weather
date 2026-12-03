@@ -66,7 +66,7 @@ button,input{font:inherit}
 .explain b{color:var(--holo)}
 .src{font-size:12px;color:var(--mute);margin-top:10px}
 .tonight{display:grid;grid-template-columns:minmax(120px,.8fr) minmax(0,1.2fr);gap:16px;align-items:center}
-@media(max-width:480px){.tonight{grid-template-columns:minmax(0,1fr)}.holo{max-width:170px}}
+
 .holo{position:relative;aspect-ratio:1;max-width:260px;width:100%;margin:0 auto}
 .holo::after{content:"";position:absolute;left:12%;right:12%;bottom:-2%;height:10%;border-radius:50%;background:radial-gradient(#4fd8ff55,transparent 70%)}
 .holo svg{width:100%;height:100%;filter:drop-shadow(0 0 10px #4fd8ff66)}
@@ -143,6 +143,21 @@ footer{font-size:12px;color:var(--mute);padding-bottom:calc(24px + var(--safe-b)
   .tonight{grid-template-columns:128px minmax(0,1fr)}.holo{max-width:128px}
   .alert{padding:6px 12px;font-size:14px}
   h2{font-size:20px}.sub{font-size:13px;margin-bottom:8px}
+}
+
+/* phones: tonight graphic beside its text, forecast as a vertical list */
+@media(max-width:600px){
+  .tonight{grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:start}.holo{max-width:104px}
+  .verdict{font-size:26px}.wxline{font-size:15px}#tnLine{font-size:14px!important}
+  .big{font-size:72px}
+  .days{grid-template-columns:minmax(0,1fr);gap:6px}
+  .day{display:grid;grid-template-columns:50px 42px 78px minmax(0,1fr);column-gap:8px;row-gap:0;align-items:center;text-align:left;padding:8px 10px}
+  .day .dn{grid-column:1;grid-row:1;font-size:13px}.day .dt{grid-column:1;grid-row:2;font-size:12px}
+  .day>svg{grid-column:2;grid-row:1/3;width:42px;height:42px;margin:0}
+  .day .t{grid-column:3;grid-row:1/3;font-size:18px}
+  .day .w{grid-column:4;grid-row:1;min-height:0;font-size:14px;line-height:1.3}.day .rn{grid-column:4;grid-row:2}
+  .day .sl,.day .tag{grid-column:4;justify-self:start}
+  .fz b{font-size:18px}
 }
 /* weather hologram animation */
 @media(prefers-reduced-motion:no-preference){
@@ -479,9 +494,9 @@ function renderDays(){if(!FC)return;const D=FC.daily,H=FC.hourly,N=nights(H),tod
     const w=wxKind(D.weather_code[i],{rain:D.rain_sum[i],snow:D.snowfall_sum[i],gust:D.wind_gusts_10m_max[i]});
     const sn=D.snowfall_sum[i]||0;let snow='';if(sn>=0.05)snow=`<span class="tag tg-snow">Snow ${r1(sn)} in</span>`;else if(fl!=null&&fl<1200)snow=`<span class="tag tg-snow">Snow possible</span>`;
     const tag=nt&&nt.level!=='ok'?`<span class="tag tg-${nt.level}">${esc(LV[nt.level][0])} ${r0(nt.plant)}°</span>`:'';
-    html+=`<div class="day ${nt?'f-'+nt.level:''}"><div class="dn">${ds===today?'Today':esc(wkFmt(d))}</div><span class="note">${esc(dFmt(d))}</span>${icon(w.k,false)}
+    html+=`<div class="day ${nt?'f-'+nt.level:''}"><div class="dn">${ds===today?'Today':esc(wkFmt(d))}</div><span class="note dt">${esc(dFmt(d))}</span>${icon(w.k,false)}
       <div class="t">${r0(D.temperature_2m_max[i])}° <span>${r0(D.temperature_2m_min[i])}°</span></div><div class="w">${esc(w.l)}</div>
-      <div class="note">Rain ${r0(D.precipitation_probability_max[i])}% · ${r1(D.precipitation_sum[i])} in</div>
+      <div class="note rn">Rain ${r0(D.precipitation_probability_max[i])}% · ${r1(D.precipitation_sum[i])} in</div>
       ${fl!=null?`<div class="note sl">Snow level ${fl<0?'sea level':(Math.round(fl/100)*100).toLocaleString()+' ft'}</div>`:''}${tag}${snow}</div>`});
   $('days').innerHTML=html}
 
