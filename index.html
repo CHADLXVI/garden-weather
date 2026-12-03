@@ -133,15 +133,11 @@ footer{font-size:12px;color:var(--mute);padding-bottom:calc(24px + var(--safe-b)
 .ns-dial p{margin:2px 0 0;text-align:center;font-size:12px;color:var(--mute)}
 
 /* desktop and tablet (phones keep their own layout) */
-.nowStrip,.nightbar{display:none}
+.nightbar{display:none}
 @media(min-width:601px){
   .nowSide{display:none}.nowTop>.hl{grid-column:auto}.nowTop{margin-bottom:10px}
-  .nowStrip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}
-  .nowStrip div{border:1px solid var(--line);border-radius:10px;padding:5px 8px;display:grid;grid-template-columns:26px minmax(0,1fr);align-items:center;column-gap:6px;font-size:11.5px;color:var(--mute);line-height:1.2}
-  .nowStrip span{grid-column:1/-1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .nowStrip em{font-style:normal;color:var(--amber);margin-right:4px}
-  .nowStrip svg{width:26px;height:26px}.nowStrip b{font:700 15px Orbitron,sans-serif;color:var(--ink);white-space:nowrap;text-align:right}
   .gauge,.gscale{display:none}.nightbar{display:block}
+  .tile{font-size:13px;padding:10px 12px}.tile b{font-size:21px}
 }
 .nb{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;margin:12px 0 2px}
 .nb-end{font-size:11.5px;color:var(--mute);line-height:1.25;white-space:nowrap}.nb-end.hi{text-align:right}
@@ -160,7 +156,7 @@ footer{font-size:12px;color:var(--mute);padding-bottom:calc(24px + var(--safe-b)
   .nowTop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;margin-bottom:10px}
   .big{font-size:64px;margin:2px 0 0}.cond{font-size:15px;margin:0}
   .hl{margin:0;gap:6px}.hl div{padding:7px 9px}.hl b{font-size:21px;margin:2px 0 0}
-  .tiles{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.tile{min-height:0;padding:6px 8px;font-size:11px}.tile b{font-size:14px}
+  .tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tile{min-height:0;padding:8px 12px;font-size:12.5px}.tile b{font-size:20px;margin-top:2px}
   .src{margin-top:6px}
   .tonight{grid-template-columns:150px minmax(0,1fr);gap:14px}.holo{max-width:150px}
   .verdict{font-size:clamp(24px,2.6vw,32px);margin:4px 0 6px}.wxline{font-size:15px}
@@ -228,7 +224,6 @@ footer{font-size:12px;color:var(--mute);padding-bottom:calc(24px + var(--safe-b)
         <div class="lo">Tonight's low<b id="nextLow">--°</b><span id="nextLowSrc">forecast</span></div>
       </div></div>
       <div class="tiles" id="tiles"></div>
-      <div class="nowStrip" id="nowStrip"></div>
       <div class="explain" id="explain" aria-live="polite"></div>
       <div class="src" id="nowSrc"></div>
     </div>
@@ -502,8 +497,6 @@ function renderNowSide(){if(!FC)return;const el=$('nowSide'),H=FC.hourly,now=new
   const row=(lab,t,k)=>`<div><span>${lab}</span>${icon(k)}<b>${r0(tempAt(t))}°</b></div>`;
   const wk=t=>{const i=codeAt(t),hr=t.getHours();return wxKind(H.weather_code[i],{night:t<sunTimes(t,S.lat,S.lon).rise||t>sunTimes(t,S.lat,S.lon).set,rain:H.rain[i],snow:H.snowfall[i]}).k};
   const tag=day===now?'':' tmrw';
-  const cell=(lab,t,k)=>`<div><span>${lab}</span>${icon(k)}<b>${r0(tempAt(t))}°</b></div>`;
-  $('nowStrip').innerHTML=cell(`<em>Sunrise${tag}</em>${esc(tFmt(st.rise))}`,st.rise,'sunrise')+slots.map(t=>cell(esc(hFmt(t)),t,wk(t))).join('')+cell(`<em>Sunset${tag}</em>${esc(tFmt(st.set))}`,st.set,'sunset');
   el.className='nowSide ns-hours';
   el.innerHTML=row(`<em>Sunrise${tag}</em>${esc(tFmt(st.rise))}`,st.rise,'sunrise')+slots.map(t=>row(esc(hFmt(t)),t,wk(t))).join('')+row(`<em>Sunset${tag}</em>${esc(tFmt(st.set))}`,st.set,'sunset')}
 function renderHiLo(){if(!FC)return;const H=FC.hourly,D=FC.daily,now=new Date(),today=at(now,0);
@@ -522,13 +515,14 @@ function renderHiLo(){if(!FC)return;const H=FC.hourly,D=FC.daily,now=new Date(),
 
 function tonightOf(N){const now=new Date();return now.getHours()<6?N[0]:(N.find(n=>ymd(n.start)===ymd(now))||N[0])}
 
-const tColor=t=>t<=28?'#b3241a':t<=32?'#ff4d3d':t<=36?'#4fd8ff':'#59d98e';
+const RAMP=[[20,[110,18,12]],[28,[179,36,26]],[32,[255,77,61]],[35,[79,216,255]],[40,[64,200,210]],[47,[89,217,142]],[56,[190,222,80]],[66,[255,200,61]],[80,[255,138,61]],[95,[255,77,61]]];
+function rampColor(t){if(t<=RAMP[0][0])return`rgb(${RAMP[0][1]})`;for(let i=1;i<RAMP.length;i++){const[a,ca]=RAMP[i-1],[b,cb]=RAMP[i];if(t<=b){const f=(t-a)/(b-a);return`rgb(${ca.map((c,j)=>Math.round(c+(cb[j]-c)*f)).join(',')})`}}return`rgb(${RAMP[RAMP.length-1][1]})`}
 function renderNightBar(n){const D=FC.daily,now=new Date();
   const set=sunTimes(n.start,S.lat,S.lon).set,rise=sunTimes(n.morning,S.lat,S.lon).rise;
   const afterSet=now>set,hiDay=afterSet?n.morning:n.start,di=D.time.indexOf(ymd(hiDay)),hi=D.temperature_2m_max[di];
   const tSet=tempAt(set),tRise=tempAt(rise),lo=Math.min(n.air,n.plant,tRise??99),top=Math.max(hi,tSet??-99);
   const span=(top-lo)||1,x=t=>Math.max(0,Math.min(100,(t-lo)/span*100));
-  const stops=[];let prev=tColor(lo);stops.push(prev+' 0%');[28,32,36].forEach(e=>{if(e>lo&&e<top){const p=x(e).toFixed(1);stops.push(prev+' '+p+'%');prev=tColor(e+0.01);stops.push(prev+' '+p+'%')}});stops.push(prev+' 100%');
+  const stops=[];for(let k=0;k<=16;k++){const t=lo+span*k/16;stops.push(rampColor(t)+' '+(k/16*100).toFixed(1)+'%')}
   const lab=(t,cls,txt)=>{const p=x(t),side=p<14?' l':p>86?' r':'';return`<div class="nb-m" style="left:${p}%"></div><div class="nb-l ${cls}${side}" style="left:${p}%">${txt}</div>`};
   const beds=Math.round(n.plant)<Math.round(n.air)?` · beds ${r0(n.plant)}°`:'';
   $('nightbar').innerHTML=`<div class="nb"><div class="nb-end lo">Tonight's low<b>${r0(n.air)}°</b>${esc(hFmt(n.at))}${beds}</div>
